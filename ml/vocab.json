@@ -1,0 +1,19 @@
+{
+ "note": "Event themes for zero-shot grouping with CLIP ViT-B/32. Edit here, then rebuild ml/vocab-emb.json (tools/build_vocab.py).",
+ "themes": [
+  {"id": "stage", "name": "On stage", "prompts": ["a speaker on stage with a screen behind", "a person giving a talk at a podium", "a panel discussion with people seated on a stage"]},
+  {"id": "audience", "name": "The audience", "prompts": ["a seated audience facing a stage", "rows of people sitting in a conference hall listening"]},
+  {"id": "chat", "name": "Between sessions", "prompts": ["two or three people talking standing up", "people chatting in a hallway at a conference"]},
+  {"id": "group", "name": "Group photos", "prompts": ["a posed group photo", "a large group of people posing for a photo"]},
+  {"id": "award", "name": "Awards", "prompts": ["someone receiving an award", "a person holding a trophy on stage"]},
+  {"id": "food", "name": "Food and drink", "prompts": ["food on a table", "a buffet with plates of food", "people eating at a table"]},
+  {"id": "venue", "name": "The venue", "prompts": ["an empty venue", "an empty conference hall with chairs", "the outside of a building"]},
+  {"id": "slides", "name": "Slides and screens", "prompts": ["a presentation slide on a projector screen", "a laptop screen"]},
+  {"id": "party", "name": "The party", "prompts": ["people dancing at a party", "a party at night with colourful lights", "a band performing on stage"]},
+  {"id": "portrait", "name": "Portraits", "prompts": ["a portrait of one person", "a close-up of a person smiling"]},
+  {"id": "posters", "name": "Posters and booths", "prompts": ["people looking at posters on boards", "an exhibition booth with a banner"]},
+  {"id": "workshop", "name": "Workshops", "prompts": ["people working on laptops at tables", "a workshop with people sitting around tables"]},
+  {"id": "outdoors", "name": "Out in the city", "prompts": ["a city street", "a landmark building", "a park with trees"]},
+  {"id": "signs", "name": "Signs and things", "prompts": ["a sign with a logo", "stickers and merchandise on a table"]}
+ ]
+}

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Themes</title>
+<style>
+  :root { --ink: #1d1d1f; --mute: #6e6e73; --line: #e5e5ea; --acc: #0a6cff; --bg: #fafafa }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg) }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px }
+  h1 { font-size: 28px; margin: 0 0 4px } h2 { font-size: 19px; margin: 0 }
+  .lead { color: var(--mute); margin: 0 0 20px; max-width: 760px }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px }
+  .btn { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font: inherit }
+  .btn.pri { background: var(--acc); color: #fff; border-color: var(--acc) }
+  .btn input { display: none }
+  #status { color: var(--mute); min-height: 1.5em }
+  #stats { display: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 26px }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px }
+  .stat b { display: block; font-size: 22px } .stat small { color: var(--mute) }
+  .theme { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px }
+  .theme header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px }
+  .theme .how { color: var(--mute); font-size: 13px }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px }
+  figure { margin: 0 } .ph { position: relative; aspect-ratio: 4 / 3; background: #eee; border-radius: 6px; overflow: hidden }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
+  .face { position: absolute; border: 2px solid #ffd60a; border-radius: 3px }
+  figcaption { font-size: 12px; color: var(--mute); line-height: 1.35; margin-top: 3px }
+  .prog { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 8px 0 } .prog i { display: block; height: 100%; width: 0; background: var(--acc) }
+</style>
+</head>
+<body>
+<main>
+  <h1>Photo Themes</h1>
+  <p class="lead">An event folder becomes themes (on stage, the audience, group photos, food…), each a story of its own.
+    Every photo is read on this laptop: an on-device image model (CLIP) and a face counter (counts and sizes only, never who). Nothing is uploaded and no model API is called.</p>
+  <div class="bar">
+    <label class="btn pri">Choose a folder<input type="file" id="folder" webkitdirectory multiple></label>
+    <label class="btn">Choose photos<input type="file" id="files" accept="image/*" multiple></label>
+    <button class="btn" id="sample" hidden>Try the sample photos</button>
+  </div>
+  <div class="prog" hidden><i></i></div>
+  <div id="status">Prototype: themes come from a short list of scene descriptions (zero-shot). Clustering, stories and search are the next steps.</div>
+  <div id="stats"></div>
+  <div id="themes"></div>
+</main>
+<script type="module">
+const $ = s => document.querySelector(s);
+const IMG = /\.(jpe?g|png|webp)$/i;
+const VOCAB = await (await fetch('ml/vocab.json')).json(), TEXT = (await (await fetch('ml/vocab-emb.json')).json()).emb;
+const PROMPTS = VOCAB.themes.flatMap(t => t.prompts.map(p => ({ p, t, e: TEXT[p] }))).filter(x => x.e);
+const gpu = !!(navigator.gpu && 'Suspending' in WebAssembly && await navigator.gpu.requestAdapter().catch(() => null));
+
+const status = t => { $('#status').textContent = t };
+const prog = f => { const b = $('.prog'); b.hidden = f == null; if (f != null) b.firstChild.style.width = (100 * f).toFixed(1) + '%' };
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s };
+const fmtS = ms => ms < 60e3 ? (ms / 1000).toFixed(1) + ' s' : `${Math.floor(ms / 60e3)} min ${Math.round(ms % 60e3 / 1000)} s`;
+
+/* which theme: CLIP's softmax over every prompt (logit scale 100), summed per theme; a theme must clearly win */
+function theme(emb) {
+  const z = PROMPTS.map(x => 100 * dot(emb, x.e)), m = Math.max(...z), ex = z.map(v => Math.exp(v - m)), tot = ex.reduce((a, b) => a + b, 0);
+  const by = new Map(); PROMPTS.forEach((x, i) => by.set(x.t, (by.get(x.t) || 0) + ex[i] / tot));
+  const [t, p] = [...by].sort((a, b) => b[1] - a[1])[0], best = PROMPTS[z.indexOf(m)];
+  return { th: p >= .4 ? t : null, p, prompt: best.p };
+}
+
+async function run(files) {
+  files = files.filter(f => IMG.test(f.name));
+  if (!files.length) { status('No photos found (JPEG, PNG or WebP).'); return }
+  $('#themes').innerHTML = ''; $('#stats').style.display = 'none';
+  const nW = +new URLSearchParams(location.search).get('workers') || (gpu ? 2 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) >> 2)));   // ?workers=1 on phones
+  const model = gpu ? 'b32h' : 'b32', dev = gpu ? 'webgpu' : 'wasm';
+  status(`Loading the image model on this laptop (${gpu ? 'graphics chip' : 'processor'}; the first time it downloads, then it is cached)…`); prog(0);
+  const t0 = performance.now();
+  const ws = Array.from({ length: nW }, () => new Worker('ml/look-worker.js', { type: 'module' }));
+  let used = dev;
+  try { await Promise.all(ws.map(w => new Promise((ok, no) => { w.onmessage = e => e.data.type === 'ready' ? (used = e.data.device, ok()) : no(new Error(e.data.err)); w.onerror = e => no(new Error(e.message)); w.postMessage({ type: 'init', model, device: dev }) }))) }
+  catch (e) { ws.forEach(w => w.terminate()); status('The model did not load here: ' + e.message); prog(); return }
+  const t1 = performance.now(), res = []; let next = 0, done = 0;
+  await new Promise(fin => ws.forEach(w => {
+    const feed = () => { if (next < files.length) { w.postMessage({ type: 'photo', id: next, file: files[next] }); next++ } };
+    w.onmessage = e => { if (e.data.type === 'photo' && e.data.out.emb) res.push(e.data.out); done++; prog(done / files.length);
+      if (done % 5 === 0 || done === files.length) status(`Reading photos on this laptop… ${done} / ${files.length}`);
+      if (done === files.length) fin(); else feed() };
+    feed();
+  }));
+  ws.forEach(w => w.terminate());
+  const t2 = performance.now(); prog();
+  for (const r of res) Object.assign(r, theme(r.emb));
+  const avg = k => res.reduce((a, r) => a + (r.ms?.[k] || 0), 0) / (res.length || 1), per = (t2 - t1) / (res.length || 1);
+  const stats = [[res.length.toLocaleString(), 'photos read'], [fmtS(t2 - t1), 'to read them all'], [(1000 / per).toFixed(1), 'photos per second'],
+    [fmtS(3000 * per), 'for 3,000 at this speed'], [fmtS(t1 - t0), 'model load'], [`${used === 'webgpu' ? 'GPU' : 'CPU'} × ${nW}`, 'where it ran'],
+    [`${Math.round(avg('clip'))} / ${Math.round(avg('faces'))} ms`, 'CLIP / faces, per photo'], [res.reduce((a, r) => a + r.faces.length, 0).toLocaleString(), 'faces counted']];
+  $('#stats').innerHTML = stats.map(([b, s]) => `<div class="stat"><b>${b}</b><small>${s}</small></div>`).join(''); $('#stats').style.display = 'grid';
+  render(res);
+  const n = new Set(res.map(r => r.th).filter(Boolean)).size;
+  status(`${res.length} photos in ${n} theme${n === 1 ? '' : 's'}. Each theme shows the description that matched best; yellow boxes are the faces counted.`);
+  window.__themes = { res, ms: { load: t1 - t0, read: t2 - t1 } };   // for tests
+}
+
+function render(res) {
+  const groups = new Map(); for (const r of res) { const k = r.th ? r.th.id : '_'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r) }
+  const order = [...groups].sort((a, b) => (a[0] === '_') - (b[0] === '_') || b[1].length - a[1].length);
+  const box = $('#themes'); box.innerHTML = '';
+  for (const [k, items] of order) {
+    const t = items[0].th, sec = document.createElement('section'); sec.className = 'theme';
+    const cnt = {}; items.forEach(r => cnt[r.prompt] = (cnt[r.prompt] || 0) + 1);
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([p, c]) => `“${p}” (${c})`).join(', ');
+    const fc = items.map(r => r.faces.length), avgF = fc.reduce((a, b) => a + b, 0) / fc.length;
+    sec.innerHTML = `<header><h2></h2><span class="how"></span></header><div class="grid"></div>`;
+    sec.querySelector('h2').textContent = `${t ? t.name : 'Not clearly one theme'} · ${items.length}`;
+    sec.querySelector('.how').textContent = t ? `found by: ${top} · ${avgF.toFixed(1)} faces per photo on average` : 'no description won clearly (under 40%)';
+    const g = sec.querySelector('.grid');
+    items.sort((a, b) => a.t - b.t).slice(0, 30).forEach(r => {
+      const f = document.createElement('figure'), ph = document.createElement('div'); ph.className = 'ph';
+      const img = new Image(); img.src = URL.createObjectURL(r.thumb); ph.append(img);
+      // face boxes over the photo as shown (contained in a 4:3 box)
+      const ar = r.w / r.h, bw = ar > 4 / 3 ? 1 : ar / (4 / 3), bh = ar > 4 / 3 ? (4 / 3) / ar : 1;
+      for (const [x, y, w, h] of r.faces) { const d = document.createElement('i'); d.className = 'face';
+        Object.assign(d.style, { left: (100 * ((1 - bw) / 2 + x * bw)) + '%', top: (100 * ((1 - bh) / 2 + y * bh)) + '%', width: (100 * w * bw) + '%', height: (100 * h * bh) + '%' }); ph.append(d) }
+      const cap = document.createElement('figcaption');
+      cap.textContent = `${r.faces.length} face${r.faces.length === 1 ? '' : 's'} · ${Math.round(r.p * 100)}%${r.local ? ' · ' + r.local.slice(5, 16).replace('T', ' ') : ''}`;
+      f.title = `${r.name}\nbest match: “${r.prompt}”`; f.append(ph, cap); g.append(f);
+    });
+    if (items.length > 30) { const m = document.createElement('p'); m.className = 'how'; m.textContent = `+ ${items.length - 30} more`; sec.append(m) }
+    box.append(sec);
+  }
+}
+
+for (const id of ['#folder', '#files']) $(id).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; run(f) });
+// local runs: the sample photos fetched by tools/fetch_sample.py (not on the public site)
+const SAMPLE = 'sample/wikimania2023/';
+fetch(SAMPLE).then(r => r.ok ? r.text() : '').then(html => {
+  const names = [...html.matchAll(/href="([^"]+\.jpg)"/gi)].map(m => m[1]); if (!names.length) return;
+  const b = $('#sample'); b.hidden = false; b.textContent = `Try the sample (${names.length} Wikimania 2023 photos, Wikimedia Commons)`;
+  b.onclick = async () => { status('Opening the sample photos…'); run(await Promise.all(names.map(async n => new File([await (await fetch(SAMPLE + n)).blob()], decodeURIComponent(n), { type: 'image/jpeg' })))) };
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+*.local.md
+sample/
+personal/
+models/
+out/
+__pycache__/
+node_modules/
