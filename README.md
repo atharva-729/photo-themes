@@ -6,6 +6,19 @@ Example themes: talks on stage, the audience, people chatting between sessions, 
 
 A sister project of [archive-stories](../archive-stories). That project picks one good set from a folder by asking two questions about each photo: is there anything worth showing in it, and is it too close to another photo already picked? This project asks what each photo is *of*, groups the photos by that, and makes one story per group. It is a separate prototype on purpose: it can take its own direction without breaking the archive-stories page.
 
+## Use it
+
+**Online:** open the GitHub Pages address of this repo in Chrome or Edge on a laptop, choose an event folder (or a set of photos), and wait. Every photo is read in the browser; nothing is uploaded. The first visit downloads the image model (about 90 MB, from the Hugging Face hub) and the browser keeps it for later visits.
+
+- With a graphics chip (Chrome/Edge, WebGPU), 180 photos take about 10 s and 3,000 about 2½ min. Without one, it runs on the processor and is a few times slower.
+- On a phone, use **Choose photos** (phones can't pick folders) and add `?workers=1` to the address. Keep to a few hundred photos at a time.
+
+**Locally:** from the folder that holds this repo, run `python -m http.server 8000` and open http://127.0.0.1:8000/photo-themes/. If `sample/` holds photos (see `tools/fetch_sample.py`; never committed), a **Try the sample** button appears.
+
+**Hosting on GitHub Pages:** repo **Settings → Pages → Build and deployment → Deploy from a branch → `main`, `/ (root)` → Save**. After a minute the site is at `https://<user>.github.io/photo-themes/`. Nothing to build: the page is plain HTML and JS. The large libraries load from jsDelivr and the models from the Hugging Face hub, so only small files and the onnxruntime `.wasm` files (under 30 MB each) are in the repo.
+
+**The themes** are written in plain words in `ml/vocab.json`. After editing them, rebuild `ml/vocab-emb.json` with `python tools/build_vocab.py` (needs Playwright and the local server).
+
 ## The idea
 
 Two ends of a range were named at a demo:

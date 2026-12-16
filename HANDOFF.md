@@ -2,9 +2,12 @@
 
 Read `README.md` (the phased plan) and `CLAUDE.md` (the rules) first. This file says what is done, what was learned, and what to do next.
 
-## Status in one line
+## Status (16 Dec 2026)
 
-Phase 0 is half done (the script exists, but Commons refuses the image downloads). Phase 1 is in progress: the per-photo worker runs and has been timed. `index.html` is a first demo: choose photos or a folder, read them on the laptop (CLIP + faces, 2 workers, no batching or cache yet), group them by the 14 themes in `ml/vocab.json` (zero-shot; embeddings in `ml/vocab-emb.json`, rebuilt by `tools/build_vocab.py`), and show the timings. Phases 2–5 have not started.
+- **Phase 1 meets the target on the graphics chip:** on 180 real event photos (WikiConference India 2023, Commons, kept locally in `sample/wci2023/` with `credits.json`; not committed), the page read all 180 in ~9 s (19.6 photos/s, CLIP 51 ms + faces 35 ms per photo, 2 GPU workers) → **~2½ min projected for 3,000**, under the 3-minute target, without batching or a cache yet. CPU-only is still ~4× slower.
+- **Phase 2 (zero-shot themes) works as a first version:** 16 themes / 46 prompts in `ml/vocab.json`, cut-off 0.35. On the 180 photos, checked against each photo's Commons title: talks/panels/feedback → "On stage" (80), all 12 Telangana folk-dance photos → "Performances", posed group photos → "Group photos", tea breaks → "Between sessions", photographers → "Behind the camera". Known misses: "Women Lunch" photos go to "On stage"; ~26 posed photos of 1–3 people end up "Not clearly one theme".
+- **Phase 0:** the Commons fetch script lists 3,805 Wikimania photos but the image downloads get HTTP 403; the 180 local photos replace it for now.
+- **Phases 3–5 not started.** Hosted use is ready (GitHub Pages, see README "Use it"); tested with a non-localhost address: models come from the Hugging Face hub, no errors.
 
 ## What is in the repo
 

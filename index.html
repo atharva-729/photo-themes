@@ -62,7 +62,7 @@ function theme(emb) {
   const z = PROMPTS.map(x => 100 * dot(emb, x.e)), m = Math.max(...z), ex = z.map(v => Math.exp(v - m)), tot = ex.reduce((a, b) => a + b, 0);
   const by = new Map(); PROMPTS.forEach((x, i) => by.set(x.t, (by.get(x.t) || 0) + ex[i] / tot));
   const [t, p] = [...by].sort((a, b) => b[1] - a[1])[0], best = PROMPTS[z.indexOf(m)];
-  return { th: p >= .4 ? t : null, p, prompt: best.p };
+  return { th: p >= .35 ? t : null, p, prompt: best.p };
 }
 
 async function run(files) {
@@ -110,7 +110,7 @@ function render(res) {
     const fc = items.map(r => r.faces.length), avgF = fc.reduce((a, b) => a + b, 0) / fc.length;
     sec.innerHTML = `<header><h2></h2><span class="how"></span></header><div class="grid"></div>`;
     sec.querySelector('h2').textContent = `${t ? t.name : 'Not clearly one theme'} · ${items.length}`;
-    sec.querySelector('.how').textContent = t ? `found by: ${top} · ${avgF.toFixed(1)} faces per photo on average` : 'no description won clearly (under 40%)';
+    sec.querySelector('.how').textContent = t ? `found by: ${top} · ${avgF.toFixed(1)} faces per photo on average` : 'no description won clearly (under 35%)';
     const g = sec.querySelector('.grid');
     items.sort((a, b) => a.t - b.t).slice(0, 30).forEach(r => {
       const f = document.createElement('figure'), ph = document.createElement('div'); ph.className = 'ph';
@@ -129,13 +129,17 @@ function render(res) {
 }
 
 for (const id of ['#folder', '#files']) $(id).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; run(f) });
-// local runs: the sample photos fetched by tools/fetch_sample.py (not on the public site)
-const SAMPLE = 'sample/wikimania2023/';
-fetch(SAMPLE).then(r => r.ok ? r.text() : '').then(html => {
-  const names = [...html.matchAll(/href="([^"]+\.jpg)"/gi)].map(m => m[1]); if (!names.length) return;
-  const b = $('#sample'); b.hidden = false; b.textContent = `Try the sample (${names.length} Wikimania 2023 photos, Wikimedia Commons)`;
-  b.onclick = async () => { status('Opening the sample photos…'); run(await Promise.all(names.map(async n => new File([await (await fetch(SAMPLE + n)).blob()], decodeURIComponent(n), { type: 'image/jpeg' })))) };
-}).catch(() => {});
+// local runs only: sample photos kept in sample/<set>/ (gitignored, never on the public site)
+const SETS = [['sample/wci2023/', 'WikiConference India 2023'], ['sample/wikimania2023/', 'Wikimania 2023']];
+(async () => {
+  for (const [dir, label] of SETS) {
+    const html = await fetch(dir).then(r => r.ok ? r.text() : '').catch(() => '');
+    const names = [...html.matchAll(/href="([^"]+\.jpe?g)"/gi)].map(m => m[1]); if (!names.length) continue;
+    const b = $('#sample'); b.hidden = false; b.textContent = `Try the sample (${names.length} ${label} photos, Wikimedia Commons)`;
+    b.onclick = async () => { status('Opening the sample photos…'); run(await Promise.all(names.map(async n => new File([await (await fetch(dir + n)).blob()], decodeURIComponent(n), { type: 'image/jpeg' })))) };
+    return;
+  }
+})();
 </script>
 </body>
 </html>

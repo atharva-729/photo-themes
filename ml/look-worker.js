@@ -13,7 +13,8 @@ const MODELS = {
   s0: { id: 'Xenova/mobileclip_s0', dtype: 'fp32', size: 256, mean: [0, 0, 0], std: [1, 1, 1] },
 };
 let M = MODELS.b32, device = 'wasm';
-env.allowLocalModels = true;
+// local copies in models/ only on this machine (it is gitignored); a hosted copy (GitHub Pages) loads from the Hugging Face hub
+env.allowLocalModels = /^(localhost|127\.|\[::1\])/.test(self.location.hostname);
 env.localModelPath = new URL('../models/', import.meta.url).href;
 env.allowRemoteModels = true;
 const V = new URL('../vendor/transformers/', import.meta.url).href;
