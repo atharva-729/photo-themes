@@ -28,6 +28,7 @@ const norm = v => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) |
 async function init(model, want) {
   M = MODELS[model] || MODELS.b32; device = want === 'webgpu' && self.navigator?.gpu && 'Suspending' in WebAssembly ? 'webgpu' : 'wasm';
   runtime(device === 'webgpu' ? 'jspi' : 'jsep');
+  if (!env.allowLocalModels) await prefetch(`${env.remoteHost}${M.id}/resolve/main/onnx/vision_model${{ q8: '_quantized', fp16: '_fp16', fp32: '' }[M.dtype] ?? ''}.onnx`);
   const seen = {};   // download progress for the page (the first visit fetches ~90-170 MB; later visits use the browser cache)
   vision = await CLIPVisionModelWithProjection.from_pretrained(M.id, { device, dtype: M.dtype, progress_callback: p => {
     if (p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; const v = Object.values(seen);
@@ -35,6 +36,28 @@ async function init(model, want) {
   const Session = vision.sessions.model.constructor;   // onnxruntime's InferenceSession, as transformers.js loaded it
   const bytes = new Uint8Array(await (await fetch(new URL('./face/yunet-2023mar-dyn.onnx', import.meta.url))).arrayBuffer());
   faceNet = await Session.create(bytes, { executionProviders: ['wasm'] });
+}
+
+/* The model file is large (90-170 MB) and slow links drop long downloads. Fetch it in 8 MB pieces, retrying a piece
+   that fails, and put the whole file in transformers.js's own browser cache (same cache name and key), so it loads from there. */
+async function prefetch(url) {
+  if (typeof caches === 'undefined') return;
+  const cache = await caches.open(env.cacheKey || 'transformers-cache');
+  if (await cache.match(url)) return;
+  const CH = 8 << 20, parts = []; let total = Infinity, got = 0;
+  for (let i = 0; got < total; i++) {
+    for (let tries = 0; ; tries++) {
+      try {
+        const r = await fetch(url, { headers: { Range: `bytes=${got}-${got + CH - 1}` } });
+        if (r.status === 200) { const b = await r.blob(); parts.length = 0; parts.push(b); total = got = b.size; break }   // no ranges: whole file
+        if (r.status !== 206) throw new Error('HTTP ' + r.status);
+        const b = await r.blob(), cr = r.headers.get('content-range'); if (cr) total = +cr.split('/')[1];
+        parts.push(b); got += b.size; break;
+      } catch (e) { if (tries >= 6) throw new Error('the model download keeps failing (' + e.message + ')'); await new Promise(ok => setTimeout(ok, 1000 * 2 ** tries)) }
+    }
+    self.postMessage({ type: 'progress', loaded: got, total: isFinite(total) ? total : got });
+  }
+  await cache.put(url, new Response(new Blob(parts), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(got) } }));
 }
 
 /* ---- EXIF: capture time, camera, GPS (from archive-stories scan-worker.js) ---- */
