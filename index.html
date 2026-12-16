@@ -4,139 +4,322 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Photo Themes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23f9a825'/%3E%3Cstop offset='.5' stop-color='%23ee2a7b'/%3E%3Cstop offset='1' stop-color='%236228d7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='11' height='11' rx='3' fill='url(%23g)'/%3E%3Crect x='18' y='3' width='11' height='11' rx='3' fill='url(%23g)' opacity='.75'/%3E%3Crect x='3' y='18' width='11' height='11' rx='3' fill='url(%23g)' opacity='.55'/%3E%3Crect x='18' y='18' width='11' height='11' rx='3' fill='url(%23g)' opacity='.35'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink: #1d1d1f; --mute: #6e6e73; --line: #e5e5ea; --acc: #0a6cff; --bg: #fafafa }
-  * { box-sizing: border-box }
-  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg) }
-  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px }
-  h1 { font-size: 28px; margin: 0 0 4px } h2 { font-size: 19px; margin: 0 }
-  .lead { color: var(--mute); margin: 0 0 20px; max-width: 760px }
-  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px }
-  .btn { display: inline-block; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font: inherit }
-  .btn.pri { background: var(--acc); color: #fff; border-color: var(--acc) }
-  .btn input { display: none }
-  #status { color: var(--mute); min-height: 1.5em }
-  #stats { display: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 26px }
-  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px }
-  .stat b { display: block; font-size: 22px } .stat small { color: var(--mute) }
-  .theme { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px }
-  .theme header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px }
-  .theme .how { color: var(--mute); font-size: 13px }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px }
-  figure { margin: 0 } .ph { position: relative; aspect-ratio: 4 / 3; background: #eee; border-radius: 6px; overflow: hidden }
-  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain }
-  .face { position: absolute; border: 2px solid #ffd60a; border-radius: 3px }
-  figcaption { font-size: 12px; color: var(--mute); line-height: 1.35; margin-top: 3px }
-  .prog { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 8px 0 } .prog i { display: block; height: 100%; width: 0; background: var(--acc) }
+/* The look of archive-stories (warm paper, Anton titles, story-ring accent, a 9:16 story player), for themes:
+   start (one big button) → work (photos appear on the phone as they are read) → done (theme cards; the picked theme plays as a story) */
+:root{color-scheme:light dark;--bg:light-dark(#efebe5,#0f0e0e);--ink:light-dark(#171412,#f1ece6);--mute:light-dark(#675e55,#a49a90);--line:light-dark(#d9d1c6,#2c2827);--card:light-dark(#fff,#1a1818);--ring:linear-gradient(45deg,#f9a825,#ee2a7b,#6228d7);--acc:#ee2a7b}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{--pad:clamp(14px,2.4vw,32px);--pw:min(400px,calc((100svh - 2 * var(--pad) - 40px) * 9 / 16));max-width:1240px;margin:0 auto;padding:var(--pad) max(4vw,14px);display:grid;
+  grid-template-columns:var(--pw) minmax(0,1fr);grid-template-areas:"player head" "player main" "foot foot";grid-template-rows:auto 1fr auto;column-gap:clamp(20px,4vw,56px);row-gap:16px}
+.head{grid-area:head}.player{grid-area:player;position:sticky;top:var(--pad);align-self:start}.main{grid-area:main}.foot{grid-area:foot}
+.brand{display:flex;align-items:center;gap:8px;font:600 13px Inter;color:var(--mute);margin:0 0 10px}.brand i{width:16px;height:16px;border-radius:4px;background:var(--ring)}
+.head h1{font:400 clamp(32px,4vw,52px)/1.02 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-wrap:balance}.head .lede{color:var(--mute);margin:10px 0 0;max-width:58ch}
+.wrap:not([data-stage=start]) .head h1,.wrap:not([data-stage=start]) .head .lede{display:none}
+#status{font-size:14px;color:var(--mute);margin:10px 0 0}#status.err{color:#d6336c;font-weight:600}#status:empty{display:none}
+/* the phone */
+.phone{position:relative;aspect-ratio:9/16;width:100%;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 30px 70px -35px #000;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.phone::after{content:'';position:absolute;left:0;right:0;top:0;height:96px;background:linear-gradient(#0000007a,#0000);z-index:3;pointer-events:none}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .45s}.slide.on{opacity:1}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.slide.on img{animation:kb 4s ease-out both}@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
+.slide .blur{filter:blur(18px) brightness(.55);transform:scale(1.15)!important;animation:none!important}.slide img.fit{object-fit:contain}
+.tag{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;font:600 13px Inter;padding:5px 12px;border-radius:999px;white-space:nowrap;z-index:2}
+.title{position:absolute;left:0;right:0;bottom:0;padding:120px 22px 64px;background:linear-gradient(#0000,#000c);color:#fff;z-index:2}
+.title h2{font:400 46px/1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-wrap:balance}.title p{margin:8px 0 0;font:500 14px Inter;opacity:.9}
+.bars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:5}.bars i{flex:1;height:3px;border-radius:2px;background:#ffffff59;overflow:hidden}.bars i b{display:block;height:100%;width:0;background:#fff}
+.hd{position:absolute;top:22px;left:12px;right:12px;display:flex;align-items:center;gap:9px;z-index:5;color:#fff;font:600 14px Inter;text-shadow:0 1px 3px #0008}
+.av{width:34px;height:34px;border-radius:50%;padding:2px;background:var(--ring);flex:none}.av span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#111;border:2px solid #000;font:700 13px Inter}
+.hd small{font-weight:400;opacity:.8}
+.tap{position:absolute;top:0;bottom:0;z-index:4;width:35%}.tap.l{left:0}.tap.r{right:0;width:65%}
+.peek{position:absolute;inset:0;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;align-content:start;overflow:hidden;background:#000}.peek img{display:block;width:100%;aspect-ratio:1;object-fit:cover;animation:pin .4s ease-out}@keyframes pin{from{opacity:0;transform:scale(.8)}}
+.load{position:absolute;inset:0;z-index:7;display:grid;place-items:center;align-content:center;gap:14px;padding:24px;text-align:center;color:#fff;font:500 14px/1.45 Inter;background:linear-gradient(180deg,#0000 30%,#000d 70%)}.load p{margin:0;max-width:88%}
+.wrap[data-stage=start] .load{background:#000}
+.spin{width:34px;height:34px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.pbar{width:80%;height:5px;background:#ffffff33;border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.tip{font-size:12.5px;color:var(--mute);margin:8px 0 0;text-align:center}
+/* start */
+.choose{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:24px 0 6px}
+.bigup{display:inline-flex;align-items:center;gap:10px;font:600 18px Inter;min-height:60px;padding:0 30px;border-radius:999px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 12px 30px -12px var(--acc)}
+.bigup:focus-within{outline:3px solid var(--acc);outline-offset:3px}label input[type=file]{display:none}
+.alt{text-decoration:underline;cursor:pointer;color:var(--ink);font-size:15px}
+.ph-only{display:none}@media (pointer:coarse){.pc-only{display:none}.ph-only{display:inline-flex}}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.promise{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px;max-width:58ch}.promise li{display:flex;gap:10px;align-items:baseline;font-size:15px}.promise li::before{content:'✓';font-weight:700;color:var(--acc)}.promise b{font-weight:600}
+.samples{font-size:14px;color:var(--mute);margin:26px 0 0}
+/* done */
+.back{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 6px}
+.relabel{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font:600 14px Inter;cursor:pointer;background:var(--card)}
+.main h2{font:400 26px/1.1 Anton,Impact,sans-serif;letter-spacing:.01em;margin:18px 0 4px}.sub{font-size:14px;color:var(--mute);margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.mcard{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:8px 8px 10px;border-radius:14px;height:auto;font-weight:400}
+.mcard[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px #ee2a7b55}
+.mstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%;border-radius:8px;overflow:hidden;margin-bottom:6px}.mstrip img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#0002}
+.mcard b{font:600 15px Inter}.mcard small{font-size:12px;color:var(--mute);line-height:1.35}
+.mtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:26px 0 8px;flex-wrap:wrap}.mtop h3{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em}
+.mtop label{font-size:13.5px;color:var(--mute);display:flex;gap:6px;align-items:center;cursor:pointer}
+.why{font-size:13.5px;color:var(--mute);margin:0 0 10px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.mgrid figure{margin:0}
+.ph{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0002}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face{position:absolute;border:2px solid #ffd60a;border-radius:3px}.noface .face{display:none}
+.ph .st{position:absolute;top:4px;left:4px;background:var(--acc);color:#fff;font:700 10px Inter;padding:1px 6px;border-radius:999px}
+.mgrid figcaption{font-size:11.5px;color:var(--mute);line-height:1.3;margin-top:3px}
+/* footer */
+.foot{border-top:1px solid var(--line);padding-top:18px;margin-top:20px;font-size:14px;color:var(--mute);display:grid;gap:10px}.foot p{margin:0;max-width:85ch}.foot a{color:inherit}
+.foot details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.stat b{display:block;font-size:19px;color:var(--ink)}.stat small{font-size:12px}
+@media(max-width:760px){.wrap{--pw:min(100%,calc((100svh - 2 * var(--pad) - 120px) * 9 / 16));grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "player" "main" "foot";grid-template-rows:none}
+  .wrap[data-stage=start]{grid-template-areas:"head" "main" "player" "foot"}.player{position:static}.screen{max-width:var(--pw);margin:0 auto}.head h1{font-size:32px}}
 </style>
 </head>
 <body>
-<main>
-  <h1>Photo Themes</h1>
-  <p class="lead">An event folder becomes themes (on stage, the audience, group photos, food…), each a story of its own.
-    Every photo is read on this laptop: an on-device image model (CLIP) and a face counter (counts and sizes only, never who). Nothing is uploaded and no model API is called.</p>
-  <div class="bar">
-    <label class="btn pri">Choose a folder<input type="file" id="folder" webkitdirectory multiple></label>
-    <label class="btn">Choose photos<input type="file" id="files" accept="image/*" multiple></label>
-    <button class="btn" id="sample" hidden>Try the sample photos</button>
+<div class="wrap" data-stage="start" id="wrap">
+  <header class="head">
+    <p class="brand"><i></i>Photo Themes</p>
+    <h1>One event folder, sorted into stories</h1>
+    <p class="lede">Choose the photos from an event. Every photo is looked at on this device and sorted by what it shows: talks on stage, the audience, performances, group photos, breaks, meals. Each theme plays as its own story.</p>
+    <div id="status" role="status"></div>
+  </header>
+  <div class="player">
+    <div class="screen">
+      <div class="phone" id="phone">
+        <div class="bars" id="bars"></div>
+        <div class="hd"><div class="av"><span id="avl">P</span></div><div><span id="sttl">photo themes</span> <small id="ssub"></small></div></div>
+        <div id="slides"></div>
+        <div class="tap l" id="tl"></div><div class="tap r" id="tr"></div>
+        <div class="peek" id="peek" hidden></div>
+        <div class="load" id="load"><p>Your themes will play here, one story each.</p></div>
+      </div>
+    </div>
+    <p class="tip" id="tip" hidden>Tap the right side to go forward, the left side to go back. Hold to pause.</p>
   </div>
-  <div class="prog" hidden><i></i></div>
-  <div id="status">Prototype: themes come from a short list of scene descriptions (zero-shot). Clustering, stories and search are the next steps.</div>
-  <div id="stats"></div>
-  <div id="themes"></div>
-</main>
+  <main class="main">
+    <section id="start">
+      <div class="choose">
+        <label class="bigup pc-only">Choose an event folder<input id="folder" type="file" webkitdirectory multiple></label>
+        <label class="bigup ph-only">Choose photos<input id="files2" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+        <label class="alt pc-only">or choose photos<input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+      </div>
+      <p class="hint">Hundreds or thousands of photos work. On a laptop with a graphics chip, 3,000 take about 2½ minutes.</p>
+      <ul class="promise">
+        <li><span><b>Nothing is uploaded.</b> Photos are read in this browser; the image model runs here too.</span></li>
+        <li><span><b>No AI service is called.</b> A small on-device model (CLIP) matches each photo to plain descriptions like “a panel discussion on a stage”.</span></li>
+        <li><span><b>Faces are counted, never identified.</b> The yellow boxes show how many people face the camera, not who they are.</span></li>
+      </ul>
+      <p class="samples" id="samples" hidden></p>
+    </section>
+    <section id="done" hidden>
+      <div class="back"><label class="relabel">← Another folder<input id="folder3" type="file" webkitdirectory multiple></label><label class="alt">or other photos<input id="files3" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div>
+      <h2 id="dh"></h2>
+      <p class="sub" id="dsub"></p>
+      <div class="cards" id="cards"></div>
+      <div class="mtop"><h3 id="gh"></h3><label><input type="checkbox" id="showfaces" checked> show the faces counted</label></div>
+      <p class="why" id="gwhy"></p>
+      <div class="mgrid" id="grid"></div>
+    </section>
+  </main>
+  <footer class="foot">
+    <details id="speed" hidden><summary>How fast it ran</summary><div class="stats" id="stats"></div></details>
+    <p><b>How it works.</b> Each photo is decoded once. A small image model (CLIP ViT-B/32) turns it into a list of numbers that can be compared with written descriptions; each theme has a few of them (<a href="ml/vocab.json">the list</a>), and a photo joins the theme whose descriptions fit it clearly best. A face detector (YuNet) counts faces. A theme's story takes up to 10 photos spread across its time span, skipping near-duplicates and blurry shots. Captions show only the time each photo was taken.</p>
+    <p>A sister project of <a href="https://github.com/atharva-729/archive-stories">Archive Stories</a>. Code: <a href="https://github.com/atharva-729/photo-themes">github.com/atharva-729/photo-themes</a>.</p>
+    <p id="credits" hidden></p>
+  </footer>
+</div>
 <script type="module">
 const $ = s => document.querySelector(s);
 const IMG = /\.(jpe?g|png|webp)$/i;
-const VOCAB = await (await fetch('ml/vocab.json')).json(), TEXT = (await (await fetch('ml/vocab-emb.json')).json()).emb;
-const PROMPTS = VOCAB.themes.flatMap(t => t.prompts.map(p => ({ p, t, e: TEXT[p] }))).filter(x => x.e);
-const gpu = !!(navigator.gpu && 'Suspending' in WebAssembly && await navigator.gpu.requestAdapter().catch(() => null));
-
-const status = t => { $('#status').textContent = t };
-const prog = f => { const b = $('.prog'); b.hidden = f == null; if (f != null) b.firstChild.style.width = (100 * f).toFixed(1) + '%' };
+const status = (t, err) => { const s = $('#status'); s.textContent = t || ''; s.classList.toggle('err', !!err) };
+addEventListener('error', e => status('Something went wrong: ' + e.message, true));
+addEventListener('unhandledrejection', e => status('Something went wrong: ' + (e.reason?.message || e.reason), true));
 const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s };
 const fmtS = ms => ms < 60e3 ? (ms / 1000).toFixed(1) + ' s' : `${Math.floor(ms / 60e3)} min ${Math.round(ms % 60e3 / 1000)} s`;
+const MB = b => (b / 1048576).toFixed(0) + ' MB';
+const pop = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24 };
+const hamm = (a, b) => pop(a[0] ^ b[0]) + pop(a[1] ^ b[1]);
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// the time a photo was taken, as the camera wrote it (local time), else the file's date
+const when = r => { const d = r.local ? new Date(r.local.replace('T', ' ').replace(/-/g, '/')) : new Date(r.t); return isNaN(d) ? null : d };
+const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const day = d => `${DAYS[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`;
+const span = items => { const ds = items.map(when).filter(Boolean).sort((a, b) => a - b); if (!ds.length) return '';
+  const a = ds[0], b = ds[ds.length - 1]; return day(a) === day(b) ? `${day(a)}, ${hm(a)}–${hm(b)}` : `${day(a)} – ${day(b)}` };
 
-/* which theme: CLIP's softmax over every prompt (logit scale 100), summed per theme; a theme must clearly win */
-function theme(emb) {
-  const z = PROMPTS.map(x => 100 * dot(emb, x.e)), m = Math.max(...z), ex = z.map(v => Math.exp(v - m)), tot = ex.reduce((a, b) => a + b, 0);
-  const by = new Map(); PROMPTS.forEach((x, i) => by.set(x.t, (by.get(x.t) || 0) + ex[i] / tot));
-  const [t, p] = [...by].sort((a, b) => b[1] - a[1])[0], best = PROMPTS[z.indexOf(m)];
-  return { th: p >= .35 ? t : null, p, prompt: best.p };
+// the theme list and its text embeddings load in the background; the buttons work at once
+const vocab = Promise.all([fetch('ml/vocab.json').then(r => r.json()), fetch('ml/vocab-emb.json').then(r => r.json())]).then(([V, E]) =>
+  V.themes.flatMap(t => t.prompts.map(p => ({ p, t, e: E.emb[p] }))).filter(x => x.e));
+const gpuP = (async () => { try { return !!(navigator.gpu && 'Suspending' in WebAssembly && await Promise.race([navigator.gpu.requestAdapter(), new Promise(r => setTimeout(r, 3000))])) } catch { return false } })();
+
+/* which theme: CLIP's softmax over every description (logit scale 100), summed per theme; a theme must clearly win */
+function theme(emb, P) {
+  const z = P.map(x => 100 * dot(emb, x.e)), m = Math.max(...z), ex = z.map(v => Math.exp(v - m)), tot = ex.reduce((a, b) => a + b, 0);
+  const by = new Map(); P.forEach((x, i) => by.set(x.t, (by.get(x.t) || 0) + ex[i] / tot));
+  const [t, p] = [...by].sort((a, b) => b[1] - a[1])[0];
+  return { th: p >= .35 ? t : null, p, prompt: P[z.indexOf(m)].p };
 }
 
-async function run(files) {
-  files = files.filter(f => IMG.test(f.name));
-  if (!files.length) { status('No photos found (JPEG, PNG or WebP).'); return }
-  $('#themes').innerHTML = ''; $('#stats').style.display = 'none';
-  const nW = +new URLSearchParams(location.search).get('workers') || (gpu ? 2 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) >> 2)));   // ?workers=1 on phones
-  const model = gpu ? 'b32h' : 'b32', dev = gpu ? 'webgpu' : 'wasm';
-  status(`Loading the image model on this laptop (${gpu ? 'graphics chip' : 'processor'}; the first time it downloads, then it is cached)…`); prog(0);
-  const t0 = performance.now();
-  const ws = Array.from({ length: nW }, () => new Worker('ml/look-worker.js', { type: 'module' }));
-  let used = dev;
-  try { await Promise.all(ws.map(w => new Promise((ok, no) => { w.onmessage = e => e.data.type === 'ready' ? (used = e.data.device, ok()) : no(new Error(e.data.err)); w.onerror = e => no(new Error(e.message)); w.postMessage({ type: 'init', model, device: dev }) }))) }
-  catch (e) { ws.forEach(w => w.terminate()); status('The model did not load here: ' + e.message); prog(); return }
-  const t1 = performance.now(), res = []; let next = 0, done = 0;
-  await new Promise(fin => ws.forEach(w => {
-    const feed = () => { if (next < files.length) { w.postMessage({ type: 'photo', id: next, file: files[next] }); next++ } };
-    w.onmessage = e => { if (e.data.type === 'photo' && e.data.out.emb) res.push(e.data.out); done++; prog(done / files.length);
-      if (done % 5 === 0 || done === files.length) status(`Reading photos on this laptop… ${done} / ${files.length}`);
-      if (done === files.length) fin(); else feed() };
-    feed();
-  }));
-  ws.forEach(w => w.terminate());
-  const t2 = performance.now(); prog();
-  for (const r of res) Object.assign(r, theme(r.emb));
-  const avg = k => res.reduce((a, r) => a + (r.ms?.[k] || 0), 0) / (res.length || 1), per = (t2 - t1) / (res.length || 1);
-  const stats = [[res.length.toLocaleString(), 'photos read'], [fmtS(t2 - t1), 'to read them all'], [(1000 / per).toFixed(1), 'photos per second'],
-    [fmtS(3000 * per), 'for 3,000 at this speed'], [fmtS(t1 - t0), 'model load'], [`${used === 'webgpu' ? 'GPU' : 'CPU'} × ${nW}`, 'where it ran'],
-    [`${Math.round(avg('clip'))} / ${Math.round(avg('faces'))} ms`, 'CLIP / faces, per photo'], [res.reduce((a, r) => a + r.faces.length, 0).toLocaleString(), 'faces counted']];
-  $('#stats').innerHTML = stats.map(([b, s]) => `<div class="stat"><b>${b}</b><small>${s}</small></div>`).join(''); $('#stats').style.display = 'grid';
-  render(res);
-  const n = new Set(res.map(r => r.th).filter(Boolean)).size;
-  status(`${res.length} photos in ${n} theme${n === 1 ? '' : 's'}. Each theme shows the description that matched best; yellow boxes are the faces counted.`);
-  window.__themes = { res, ms: { load: t1 - t0, read: t2 - t1 } };   // for tests
-}
-
-function render(res) {
-  const groups = new Map(); for (const r of res) { const k = r.th ? r.th.id : '_'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r) }
-  const order = [...groups].sort((a, b) => (a[0] === '_') - (b[0] === '_') || b[1].length - a[1].length);
-  const box = $('#themes'); box.innerHTML = '';
-  for (const [k, items] of order) {
-    const t = items[0].th, sec = document.createElement('section'); sec.className = 'theme';
-    const cnt = {}; items.forEach(r => cnt[r.prompt] = (cnt[r.prompt] || 0) + 1);
-    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([p, c]) => `“${p}” (${c})`).join(', ');
-    const fc = items.map(r => r.faces.length), avgF = fc.reduce((a, b) => a + b, 0) / fc.length;
-    sec.innerHTML = `<header><h2></h2><span class="how"></span></header><div class="grid"></div>`;
-    sec.querySelector('h2').textContent = `${t ? t.name : 'Not clearly one theme'} · ${items.length}`;
-    sec.querySelector('.how').textContent = t ? `found by: ${top} · ${avgF.toFixed(1)} faces per photo on average` : 'no description won clearly (under 35%)';
-    const g = sec.querySelector('.grid');
-    items.sort((a, b) => a.t - b.t).slice(0, 30).forEach(r => {
-      const f = document.createElement('figure'), ph = document.createElement('div'); ph.className = 'ph';
-      const img = new Image(); img.src = URL.createObjectURL(r.thumb); ph.append(img);
-      // face boxes over the photo as shown (contained in a 4:3 box)
-      const ar = r.w / r.h, bw = ar > 4 / 3 ? 1 : ar / (4 / 3), bh = ar > 4 / 3 ? (4 / 3) / ar : 1;
-      for (const [x, y, w, h] of r.faces) { const d = document.createElement('i'); d.className = 'face';
-        Object.assign(d.style, { left: (100 * ((1 - bw) / 2 + x * bw)) + '%', top: (100 * ((1 - bh) / 2 + y * bh)) + '%', width: (100 * w * bw) + '%', height: (100 * h * bh) + '%' }); ph.append(d) }
-      const cap = document.createElement('figcaption');
-      cap.textContent = `${r.faces.length} face${r.faces.length === 1 ? '' : 's'} · ${Math.round(r.p * 100)}%${r.local ? ' · ' + r.local.slice(5, 16).replace('T', ' ') : ''}`;
-      f.title = `${r.name}\nbest match: “${r.prompt}”`; f.append(ph, cap); g.append(f);
-    });
-    if (items.length > 30) { const m = document.createElement('p'); m.className = 'how'; m.textContent = `+ ${items.length - 30} more`; sec.append(m) }
-    box.append(sec);
+/* a theme's story: up to 10 photos spread over its time, the sharpest of each stretch, no near-duplicates, none too dark */
+function story(items, k = 10) {
+  const ok = items.filter(r => r.dark < .6).sort((a, b) => a.t - b.t), pool = ok.length >= 3 ? ok : items.slice().sort((a, b) => a.t - b.t);
+  const n = Math.min(k, pool.length), out = [];
+  for (let i = 0; i < n; i++) {
+    const seg = pool.slice(Math.floor(i * pool.length / n), Math.floor((i + 1) * pool.length / n));
+    const best = seg.filter(r => !out.some(o => hamm(o.hash, r.hash) < 8)).sort((a, b) => b.sharp * (1 + .1 * Math.min(r(b), 5)) - a.sharp * (1 + .1 * Math.min(r(a), 5)))[0];
+    if (best) out.push(best);
   }
+  return out;
+  function r(x) { return x.faces.length }
 }
 
-for (const id of ['#folder', '#files']) $(id).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; run(f) });
+let busy = false;
+async function run(files) {
+  if (busy) return; files = files.filter(f => IMG.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!files.length) { status('No photos found there (JPEG, PNG or WebP).', true); return }
+  busy = true; stopStory(); const wrap = $('#wrap'); wrap.dataset.stage = 'work'; $('#start').hidden = true; $('#done').hidden = true;
+  const peek = $('#peek'); peek.innerHTML = ''; peek.hidden = false; $('#tip').hidden = true;
+  const load = $('#load'); load.hidden = false; load.innerHTML = '<div class="spin"></div><p id="lt"></p><div class="pbar"><i id="lb"></i></div>';
+  const say = (t, f) => { $('#lt').textContent = t; $('#lb').style.width = f == null ? '0' : (100 * f).toFixed(1) + '%'; status(t) };
+  try {
+    const gpu = await gpuP, P = await vocab;
+    const nW = +new URLSearchParams(location.search).get('workers') || (gpu ? 2 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) >> 2)));
+    const model = gpu ? 'b32h' : 'b32', dev = gpu ? 'webgpu' : 'wasm';
+    say(`Getting the image model ready (${gpu ? 'graphics chip' : 'processor'})…`);
+    const t0 = performance.now(); let used = dev;
+    const ws = [];
+    // the first worker downloads the model (shown here) and the browser caches it; the others then load it from the cache
+    const start = () => new Promise((ok, no) => { const w = new Worker('ml/look-worker.js', { type: 'module' }); ws.push(w);
+      w.onmessage = e => { const d = e.data;
+        if (d.type === 'progress') say(`Downloading the image model, first time only: ${MB(d.loaded)} of ${MB(d.total)}`, d.loaded / d.total);
+        else if (d.type === 'ready') { used = d.device; ok() } else if (d.type === 'error') no(new Error(d.err)) };
+      w.onerror = e => no(new Error(e.message || 'the worker did not start')); w.postMessage({ type: 'init', model, device: dev }) });
+    try { await start(); if (nW > 1) { say('Starting…'); await Promise.all(Array.from({ length: nW - 1 }, start)) } }
+    catch (e) { ws.forEach(w => w.terminate()); throw new Error('the image model did not load here (' + e.message + '). Check the connection and reload.') }
+    const t1 = performance.now(), res = []; let next = 0, done = 0;
+    say(`Reading photos… 0 / ${files.length}`, 0);
+    await new Promise(fin => ws.forEach(w => {
+      const feed = () => { if (next < files.length) { w.postMessage({ type: 'photo', id: next, file: files[next] }); next++ } };
+      w.onmessage = e => { const d = e.data; if (d.type === 'progress') return;
+        if (d.type === 'photo' && d.out.emb) { d.out.file = files[d.id]; res.push(d.out);
+          if (peek.childElementCount < 120) { const im = new Image(); im.src = URL.createObjectURL(d.out.thumb); peek.prepend(im) } else peek.lastChild.src = URL.createObjectURL(d.out.thumb), peek.prepend(peek.lastChild) }
+        done++; if (done % 3 === 0 || done === files.length) say(`Reading photos on this device… ${done} / ${files.length}`, done / files.length);
+        if (done === files.length) fin(); else feed() };
+      feed();
+    }));
+    ws.forEach(w => w.terminate());
+    const t2 = performance.now();
+    for (const r of res) Object.assign(r, theme(r.emb, P));
+    const avg = k => res.reduce((a, r) => a + (r.ms?.[k] || 0), 0) / (res.length || 1), per = (t2 - t1) / (res.length || 1);
+    $('#stats').innerHTML = [[res.length.toLocaleString(), 'photos read'], [fmtS(t2 - t1), 'to read them all'], [(1000 / per).toFixed(1), 'photos per second'],
+      [fmtS(3000 * per), 'for 3,000 at this speed'], [fmtS(t1 - t0), 'model start'], [`${used === 'webgpu' ? 'GPU' : 'CPU'} × ${nW}`, 'where it ran'],
+      [`${Math.round(avg('clip'))} / ${Math.round(avg('faces'))} ms`, 'model / faces, per photo'], [res.reduce((a, r) => a + r.faces.length, 0).toLocaleString(), 'faces counted']]
+      .map(([b, s]) => `<div class="stat"><b>${b}</b><small>${s}</small></div>`).join('');
+    $('#speed').hidden = false; peek.hidden = true; load.hidden = true;
+    if (!res.length) throw new Error('none of these photos could be read.');
+    show(res, t2 - t1, used);
+    window.__themes = { res, ms: { load: t1 - t0, read: t2 - t1 } };   // for tests
+  } catch (e) { status('Could not finish: ' + e.message, true); wrap.dataset.stage = 'start'; $('#start').hidden = false; peek.hidden = true; load.innerHTML = '<p>Your themes will play here, one story each.</p>' }
+  busy = false;
+}
+
+let groups = [];
+function show(res, ms, used) {
+  const wrap = $('#wrap'); wrap.dataset.stage = 'done'; $('#done').hidden = false;
+  const m = new Map(); for (const r of res) { const k = r.th ? r.th.id : '_'; if (!m.has(k)) m.set(k, []); m.get(k).push(r) }
+  groups = [...m].sort((a, b) => (a[0] === '_') - (b[0] === '_') || b[1].length - a[1].length).map(([k, items]) => ({ k, t: items[0].th, items: items.sort((a, b) => a.t - b.t) }));
+  const n = groups.filter(g => g.t).length;
+  $('#dh').textContent = `${n} theme${n === 1 ? '' : 's'} in ${res.length.toLocaleString()} photos`;
+  $('#dsub').textContent = `${span(res)} · read in ${fmtS(ms)} on this device's ${used === 'webgpu' ? 'graphics chip' : 'processor'}. Pick a theme to play its story.`;
+  status('');
+  const cards = $('#cards'); cards.innerHTML = '';
+  groups.forEach((g, i) => {
+    const b = document.createElement('button'); b.className = 'mcard'; b.setAttribute('aria-pressed', 'false');
+    const st = document.createElement('div'); st.className = 'mstrip';
+    for (const r of story(g.items, 4)) { const im = new Image(); im.src = thumb(r); im.alt = ''; st.append(im) }
+    const name = document.createElement('b'), sm = document.createElement('small');
+    name.textContent = g.t ? g.t.name : 'Not clearly one theme';
+    sm.textContent = `${g.items.length} photo${g.items.length === 1 ? '' : 's'} · ${span(g.items)}`;
+    b.append(st, name, sm); b.onclick = () => pick(i); cards.append(b);
+  });
+  pick(0);
+}
+const thumbs = new WeakMap(), thumb = r => { if (!thumbs.has(r)) thumbs.set(r, URL.createObjectURL(r.thumb)); return thumbs.get(r) };
+
+function pick(i) {
+  const g = groups[i]; [...$('#cards').children].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+  const s = story(g.items), inS = new Set(s);
+  $('#gh').textContent = `${g.t ? g.t.name : 'Not clearly one theme'} · ${g.items.length}`;
+  const cnt = {}; g.items.forEach(r => cnt[r.prompt] = (cnt[r.prompt] || 0) + 1);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([p]) => `“${p}”`).join(' and ');
+  $('#gwhy').textContent = g.t ? `Matched mostly by ${top}. The ${s.length} photos marked “story” play on the phone.` : 'No description fitted these clearly, so they are left out of the themes.';
+  const grid = $('#grid'); grid.innerHTML = '';
+  for (const r of g.items) {
+    const f = document.createElement('figure'), ph = document.createElement('div'); ph.className = 'ph';
+    const im = new Image(); im.src = thumb(r); im.loading = 'lazy'; im.alt = ''; ph.append(im);
+    // face boxes over the photo as shown (cover-cropped into a square)
+    const ar = r.w / r.h, sw = ar > 1 ? ar : 1, sh = ar > 1 ? 1 : 1 / ar, ox = (sw - 1) / 2, oy = (sh - 1) / 2;
+    for (const [x, y, w, h] of r.faces) { const d = document.createElement('i'); d.className = 'face';
+      Object.assign(d.style, { left: 100 * (x * sw - ox) + '%', top: 100 * (y * sh - oy) + '%', width: 100 * w * sw + '%', height: 100 * h * sh + '%' }); ph.append(d) }
+    if (inS.has(r)) { const t = document.createElement('span'); t.className = 'st'; t.textContent = 'story'; ph.append(t) }
+    const cap = document.createElement('figcaption'), d = when(r);
+    cap.textContent = `${d ? DAYS[d.getDay()] + ' ' + hm(d) : ''}${r.faces.length ? ` · ${r.faces.length} face${r.faces.length === 1 ? '' : 's'}` : ''}`;
+    f.title = `${r.name}\nbest match: “${r.prompt}” (${Math.round(r.p * 100)}%)`; f.append(ph, cap); grid.append(f);
+  }
+  grid.classList.toggle('noface', !$('#showfaces').checked);
+  play(g, s);
+}
+$('#showfaces').onchange = e => $('#grid').classList.toggle('noface', !e.target.checked);
+
+/* the story player: a title slide, then the picked photos, 3.2 s each */
+let S = null;
+function stopStory() { if (S) { cancelAnimationFrame(S.raf); S.urls.forEach(URL.revokeObjectURL) } S = null; $('#slides').innerHTML = ''; $('#bars').innerHTML = '' }
+function play(g, picks) {
+  stopStory(); if (!picks.length) return;
+  const name = g.t ? g.t.name : 'Not clearly one theme', urls = [], slides = $('#slides');
+  $('#sttl').textContent = name; $('#ssub').textContent = '· ' + (span(picks).split(',')[0] || ''); $('#avl').textContent = name[0];
+  picks.forEach((r, i) => {
+    const s = document.createElement('div'), u = URL.createObjectURL(r.file); urls.push(u); s.className = 'slide';
+    const ar = r.w / r.h; // landscape photos: whole photo over a blurred copy, so nothing is cut off
+    if (ar > .9) { const bg = new Image(); bg.src = u; bg.className = 'blur'; bg.alt = ''; s.append(bg) }
+    const im = new Image(); im.src = u; im.alt = ''; if (ar > .9) im.className = 'fit'; s.append(im);
+    if (i === 0) { const t = document.createElement('div'); t.className = 'title'; t.innerHTML = '<h2></h2><p></p>'; t.querySelector('h2').textContent = name;
+      t.querySelector('p').textContent = `${g.items.length} photos · ${span(g.items)}`; s.append(t) }
+    else { const d = when(r); if (d) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = `${day(d)} · ${hm(d)}`; s.append(t) } }
+    slides.append(s);
+  });
+  $('#bars').innerHTML = picks.map(() => '<i><b></b></i>').join(''); $('#tip').hidden = false;
+  S = { i: 0, t: 0, last: performance.now(), held: false, urls, n: picks.length, raf: 0 };
+  const DUR = 3200, go = i => { S.i = (i + S.n) % S.n; S.t = 0; [...slides.children].forEach((s, j) => s.classList.toggle('on', j === S.i)) };
+  const tick = now => { if (!S) return; if (!S.held) S.t += now - S.last; S.last = now;
+    if (S.t >= DUR) go(S.i + 1);
+    [...$('#bars').children].forEach((b, j) => b.firstChild.style.width = (j < S.i ? 100 : j > S.i ? 0 : Math.min(100, 100 * S.t / DUR)) + '%');
+    S.raf = requestAnimationFrame(tick) };
+  go(0); S.raf = requestAnimationFrame(tick);
+  S.go = go;
+}
+let downAt = 0;
+for (const [id, dir] of [['#tl', -1], ['#tr', 1]]) {
+  const el = $(id);
+  el.onpointerdown = () => { downAt = performance.now(); if (S) S.held = true };
+  el.onpointerup = () => { if (!S) return; S.held = false; if (performance.now() - downAt < 250) S.go(S.i + dir) };
+  el.onpointerleave = () => { if (S) S.held = false };
+}
+
+for (const id of ['#folder', '#files', '#files2', '#folder3', '#files3']) $(id).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; run(f) });
+
 // local runs only: sample photos kept in sample/<set>/ (gitignored, never on the public site)
 const SETS = [['sample/wci2023/', 'WikiConference India 2023'], ['sample/wikimania2023/', 'Wikimania 2023']];
-(async () => {
+if (/^(localhost|127\.)/.test(location.hostname)) (async () => {
   for (const [dir, label] of SETS) {
     const html = await fetch(dir).then(r => r.ok ? r.text() : '').catch(() => '');
     const names = [...html.matchAll(/href="([^"]+\.jpe?g)"/gi)].map(m => m[1]); if (!names.length) continue;
-    const b = $('#sample'); b.hidden = false; b.textContent = `Try the sample (${names.length} ${label} photos, Wikimedia Commons)`;
-    b.onclick = async () => { status('Opening the sample photos…'); run(await Promise.all(names.map(async n => new File([await (await fetch(dir + n)).blob()], decodeURIComponent(n), { type: 'image/jpeg' })))) };
+    const p = $('#samples'); p.hidden = false; p.innerHTML = 'No photos handy? <button type="button" id="sample"></button>';
+    $('#sample').textContent = `Try ${names.length} photos from ${label}`;
+    $('#sample').onclick = async () => { status('Opening the sample photos…'); run(await Promise.all(names.map(async n => new File([await (await fetch(dir + n)).blob()], decodeURIComponent(n), { type: 'image/jpeg' })))) };
+    const c = $('#credits'); c.hidden = false; c.innerHTML = `Sample photos: ${label}, Wikimedia Commons, freely licensed; each photo's author and licence are in <a href="${dir}CREDITS.txt">the credits</a>.`;
     return;
   }
 })();

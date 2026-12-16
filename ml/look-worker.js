@@ -28,7 +28,10 @@ const norm = v => { let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) |
 async function init(model, want) {
   M = MODELS[model] || MODELS.b32; device = want === 'webgpu' && self.navigator?.gpu && 'Suspending' in WebAssembly ? 'webgpu' : 'wasm';
   runtime(device === 'webgpu' ? 'jspi' : 'jsep');
-  vision = await CLIPVisionModelWithProjection.from_pretrained(M.id, { device, dtype: M.dtype });
+  const seen = {};   // download progress for the page (the first visit fetches ~90-170 MB; later visits use the browser cache)
+  vision = await CLIPVisionModelWithProjection.from_pretrained(M.id, { device, dtype: M.dtype, progress_callback: p => {
+    if (p.status === 'progress' && p.total) { seen[p.file] = [p.loaded, p.total]; const v = Object.values(seen);
+      self.postMessage({ type: 'progress', loaded: v.reduce((a, x) => a + x[0], 0), total: v.reduce((a, x) => a + x[1], 0) }) } } });
   const Session = vision.sessions.model.constructor;   // onnxruntime's InferenceSession, as transformers.js loaded it
   const bytes = new Uint8Array(await (await fetch(new URL('./face/yunet-2023mar-dyn.onnx', import.meta.url))).arrayBuffer());
   faceNet = await Session.create(bytes, { executionProviders: ['wasm'] });
