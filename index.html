@@ -43,7 +43,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap[data-stage=start] .load{background:#000}
 .spin{width:34px;height:34px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .pbar{width:80%;height:5px;background:#ffffff33;border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
-#reelc{position:absolute;inset:0;width:100%;height:100%;z-index:8;background:#000;cursor:pointer}.rbtn{display:flex;justify-content:center;margin-top:10px}.rbtn button{background:var(--acc);border-color:var(--acc);color:#fff}
+#asbox{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}#asbox header{display:flex;align-items:center;gap:12px;padding:8px max(2vw,12px);border-bottom:1px solid var(--line)}#asbox header b{flex:1;font:400 22px Anton,Impact,sans-serif;letter-spacing:.01em}#asbox iframe{flex:1;border:0;width:100%}.rbtn{display:flex;justify-content:center;margin-top:10px}.rbtn button{background:var(--acc);border-color:var(--acc);color:#fff}
 .tip{font-size:12.5px;color:var(--mute);margin:8px 0 0;text-align:center}
 /* start */
 .choose{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:24px 0 6px}
@@ -95,11 +95,10 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
         <div id="slides"></div>
         <div class="tap l" id="tl"></div><div class="tap r" id="tr"></div>
         <div class="peek" id="peek" hidden></div>
-        <canvas id="reelc" width="1080" height="1920" hidden aria-label="The reel"></canvas>
         <div class="load" id="load"><p>Your themes will play here, one story each.</p></div>
       </div>
     </div>
-    <div class="rbtn" id="rbtn" hidden><button type="button" id="reelgo">🎵 Play as a reel with music</button></div>
+    <div class="rbtn" id="rbtn" hidden><button type="button" id="reelgo">📖 Make it a story and a reel</button></div>
     <p class="tip" id="tip" hidden>Tap the right side to go forward, the left side to go back. Hold to pause.</p>
   </div>
   <main class="main">
@@ -134,8 +133,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <p id="credits" hidden></p>
   </footer>
 </div>
-<!-- the reel (music, camera moves, grades, captions) is copied unchanged from archive-stories/reel -->
-<script src="reel/synth.js"></script><script src="reel/folk.js"></script><script src="reel/music.js"></script><script src="reel/film.js"></script><script src="reel/plan.js"></script>
+<div id="asbox" hidden><header><b id="asname"></b><span class="hint">Archive Stories, with this theme's photos</span><button type="button" id="asclose">✕ Back to the themes</button></header><iframe id="asf" title="Archive Stories" allow="autoplay; fullscreen"></iframe></div>
 <script type="module">
 const $ = s => document.querySelector(s);
 const IMG = /\.(jpe?g|png|webp)$/i;
@@ -277,47 +275,30 @@ function pick(i) {
   grid.classList.toggle('noface', !$('#showfaces').checked);
   play(g, s); CUR = g; stopReel(); $('#rbtn').hidden = false;
 }
-/* the same theme as an archive-stories reel: up to 16 story photos, cut to music written in the browser.
-   Captions come from the dates only (ReelPlan.auto's "dates" tale), so nothing is made up. */
-let CUR = null, RC = null;
-const pstats = im => {   // colour stats the reel uses to pick sections and music (as archive-stories stats())
-  const w = 96, h = Math.max(8, Math.round(96 * im.height / im.width)), c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
-  const d = x.getImageData(0, 0, w, h).data, T = w * h; let L = 0, L2 = 0, S = 0, blue = 0, warm = 0, skin = 0, red = 0;
-  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], M = Math.max(r, g, b), m = Math.min(r, g, b), l = .299 * r + .587 * g + .114 * b, sv = M ? (M - m) / M : 0; L += l; L2 += l * l; S += sv;
-    let hh = 0; if (M !== m) { hh = M === r ? ((g - b) / (M - m) + 6) % 6 : M === g ? (b - r) / (M - m) + 2 : (r - g) / (M - m) + 4; hh *= 60 }
-    if (sv > .18 && M > 70 && hh >= 175 && hh <= 255) blue++; if (sv > .25 && M > 80 && hh >= 18 && hh <= 55) warm++; if (sv > .4 && (hh < 18 || hh > 335)) red++;
-    const cb = 128 - .169 * r - .331 * g + .5 * b, cr = 128 + .5 * r - .419 * g - .081 * b; if (cr > 140 && cr < 175 && cb > 85 && cb < 128 && l > 60 && l < 230) skin++ }
-  const mean = L / T; return { mean, std: Math.sqrt(Math.max(0, L2 / T - mean * mean)), sat: S / T, blue: blue / T, warm: warm / T, skin: skin / T, red: red / T } };
-function stopReel() { if (RC) RC.abort(); RC = null; $('#reelc').hidden = true; $('#reelgo').textContent = '🎵 Play as a reel with music' }
-async function reel(g) {
-  const name = g.t ? g.t.name : 'Moments', picks = story(g.items, 16), load = $('#load');
-  const say = (t, f) => { load.hidden = false; load.innerHTML = `<div class="spin"></div><p></p><div class="pbar"><i style="width:${(100 * (f || 0)).toFixed(0)}%"></i></div>`; load.querySelector('p').textContent = t };
-  say('Getting the photos ready…', .02);
-  const imgs = await Promise.all(picks.map(async r => { const b = await createImageBitmap(r.file), k = Math.min(1, 1600 / Math.max(b.width, b.height)); if (k === 1) return b;
-    const c = new OffscreenCanvas(Math.round(b.width * k), Math.round(b.height * k)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close(); return c }));
-  const photos = picks.map((r, i) => { const im = imgs[i], big = r.faces.slice().sort((a, b) => b[2] * b[3] - a[2] * a[3])[0], d = when(r);
-    const face = big ? [big[0] + big[2] / 2, big[1] + big[3] / 2] : null;
-    return { w: im.width, h: im.height, focus: face || [.5, .45], face, ...pstats(im), ...(d ? { t: d.getTime(), day: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, hour: d.getHours() } : {}) } });
-  const dated = photos.filter(p => p.t).length >= Math.max(3, photos.length * .6);
-  const spec = ReelPlan.auto(photos, dated ? { place: name, tale: 'dates' } : { place: name, lines: [name, `${g.items.length} photos`] });
-  const plan = ReelPlan.build(spec, photos, { credit: 'Real photos from this folder, picked and cut on this device. Music written in this browser.' }); plan.image = n => imgs[n - 1];
-  const tr = Music.trackFor(photos, 0);
-  const music = await Music.score(plan.sections, { track: tr, onStep: (k, i, n) => say(`Writing the music (“${tr.name}”)…`, .05 + .6 * i / n) });
-  const R = await Film.prepare(plan, music, { onStep: (i, n) => say(`Cutting the reel… ${i} of ${n}`, .65 + .35 * i / n) });
-  load.hidden = true; return R;
-}
-$('#reelgo').onclick = async () => {
-  if (RC) { stopReel(); return }
-  try { Film.unlock() } catch (_) {}
-  const g = CUR, ctl = new AbortController(); RC = ctl; $('#reelgo').textContent = '■ Stop the reel';
-  try {
-    if (!g.R) g.R = await reel(g);
-    if (RC !== ctl) return;
-    const cv = $('#reelc'); cv.hidden = false; await Film.play(cv, g.R, { signal: ctl.signal });
-  } catch (e) { if (RC === ctl) status('Could not make the reel here: ' + (e.message || e), true); $('#load').hidden = true }
-  if (RC === ctl) stopReel();
+/* Make it a story: the real archive-stories page (same site, so same origin), opened over this one and handed the theme's
+   story photos through its own "Choose photos" input. Its story slides, reel, music and controls all work as they do there. */
+let CUR = null;
+const AS = '../archive-stories/';
+function stopReel() { const m = $('#asbox'); if (!m.hidden) { m.hidden = true; $('#asf').src = 'about:blank'; document.body.style.overflow = '' } }
+$('#reelgo').onclick = () => {
+  const g = CUR; if (!g) return;
+  const picks = story(g.items, 24), name = g.t ? g.t.name : 'Moments', fr = $('#asf');
+  $('#asname').textContent = `${name} · ${picks.length} photos`; $('#asbox').hidden = false; document.body.style.overflow = 'hidden';
+  fr.onload = () => {
+    const tryHand = (k = 0) => { let d; try { d = fr.contentDocument } catch (_) {}
+      const inp = d && d.querySelector('#files');
+      if (!inp) { if (k < 100) setTimeout(() => tryHand(k + 1), 100); else status('Archive Stories did not open here.', true); return }
+      const dt = new DataTransfer(); picks.forEach(r => dt.items.add(r.file)); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+      // its "where" box names the story; give it the theme's name once its panel is up
+      const named = (j = 0) => { const pl = d.querySelector('#place'); if (pl && !d.querySelector('#mine')?.hidden) { pl.value = name; pl.dispatchEvent(new Event('change', { bubbles: true })) } else if (j < 150) setTimeout(() => named(j + 1), 200) };
+      named();
+    };
+    if (fr.src.includes('/archive-stories/')) tryHand();
+  };
+  fr.src = AS + '?embed=1';
 };
-$('#reelc').onclick = () => stopReel();
+$('#asclose').onclick = stopReel;
+addEventListener('keydown', e => { if (e.key === 'Escape') stopReel() });
 $('#showfaces').onchange = e => $('#grid').classList.toggle('noface', !e.target.checked);
 
 /* the story player: a title slide, then the picked photos, 3.2 s each */
