@@ -156,7 +156,10 @@ const span = items => { const ds = items.map(when).filter(Boolean).sort((a, b) =
 // the theme list and its text embeddings load in the background; the buttons work at once
 const vocab = Promise.all([fetch('ml/vocab.json').then(r => r.json()), fetch('ml/vocab-emb.json').then(r => r.json())]).then(([V, E]) =>
   V.themes.flatMap(t => t.prompts.map(p => ({ p, t, e: E.emb[p] }))).filter(x => x.e));
-const gpuP = (async () => { try { return !!(navigator.gpu && 'Suspending' in WebAssembly && await Promise.race([navigator.gpu.requestAdapter(), new Promise(r => setTimeout(r, 3000))])) } catch { return false } })();
+// a graphics chip the model can run on: null, or { f16 } (whether it does half-precision maths; many chips and drivers do not)
+const gpuP = (async () => { try {
+  const a = navigator.gpu && 'Suspending' in WebAssembly && await Promise.race([navigator.gpu.requestAdapter(), new Promise(r => setTimeout(r, 3000))]);
+  return a ? { f16: a.features.has('shader-f16') } : null } catch { return null } })();
 
 /* which theme: CLIP's softmax over every description (logit scale 100), summed per theme; a theme must clearly win */
 function theme(emb, P) {
@@ -189,8 +192,9 @@ async function run(files) {
   const say = (t, f) => { $('#lt').textContent = t; $('#lb').style.width = f == null ? '0' : (100 * f).toFixed(1) + '%'; status(t) };
   try {
     const gpu = await gpuP, P = await vocab;
-    const nW = +new URLSearchParams(location.search).get('workers') || (gpu ? 2 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) >> 2)));
-    const model = gpu ? 'b32h' : 'b32', dev = gpu ? 'webgpu' : 'wasm';
+    const wq = +new URLSearchParams(location.search).get('workers'), cpuW = wq || Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) >> 2));
+    // half precision on a chip that does it, full precision (a bigger download, same speed) on one that does not, else the processor
+    let nW = gpu ? wq || 2 : cpuW, model = gpu ? (gpu.f16 ? 'b32h' : 'b32f') : 'b32', dev = gpu ? 'webgpu' : 'wasm';
     say(`Getting the image model ready (${gpu ? 'graphics chip' : 'processor'})…`);
     const t0 = performance.now(); let used = dev;
     const ws = [];
@@ -200,8 +204,16 @@ async function run(files) {
         if (d.type === 'progress') say(`Downloading the image model, first time only: ${MB(d.loaded)} of ${MB(d.total)}`, d.loaded / d.total);
         else if (d.type === 'ready') { used = d.device; ok() } else if (d.type === 'error') no(new Error(d.err)) };
       w.onerror = e => no(new Error(e.message || 'the worker did not start')); w.postMessage({ type: 'init', model, device: dev }) });
-    try { await start(); if (nW > 1) { say('Starting…'); await Promise.all(Array.from({ length: nW - 1 }, start)) } }
-    catch (e) { ws.forEach(w => w.terminate()); throw new Error('the image model did not load here (' + e.message + '). Check the connection and reload.') }
+    const boot = async () => { try { await start(); if (nW > 1) { say('Starting…'); await Promise.all(Array.from({ length: nW - 1 }, start)) } }
+      catch (e) { ws.forEach(w => w.terminate()); ws.length = 0; throw e } };
+    try { await boot() }
+    catch (e) {
+      if (dev !== 'webgpu') throw new Error('the image model did not load here (' + e.message + '). Check the connection and reload.');
+      // the graphics chip could not run it (an old driver, a missing feature): the processor always can, only slower
+      console.warn('image model on the graphics chip failed, using the processor:', e);
+      dev = used = 'wasm'; model = 'b32'; nW = cpuW; say('The graphics chip could not run the image model here, so the processor will (slower)…');
+      try { await boot() } catch (e2) { throw new Error('the image model did not load here (' + e2.message + '). Check the connection and reload.') }
+    }
     const t1 = performance.now(), res = []; let next = 0, done = 0;
     say(`Reading photos… 0 / ${files.length}`, 0);
     await new Promise(fin => ws.forEach(w => {
